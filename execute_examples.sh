@@ -1,7 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-PARALLEL=${1:-4}
+# Usage: ./execute_examples.sh [input] [output] [parallel]
+#   ./execute_examples.sh                                          # defaults
+#   ./execute_examples.sh data/dolci/documents.jsonl results/dolci/annotations.jsonl
+#   ./execute_examples.sh data/dolci/documents.jsonl results/dolci/annotations.jsonl 2
+
+INPUT=${1:-examples/documents.jsonl}
+OUTPUT=${2:-results/annotations.jsonl}
+PARALLEL=${3:-4}
 MODEL="propella-1-4b.gguf"
 PORT=8000
 
@@ -14,9 +21,12 @@ echo "Waiting for server to be ready..."
 until curl -sf "http://localhost:$PORT/health" > /dev/null 2>&1; do sleep 1; done
 echo "Server ready."
 
+echo "Input:  $INPUT"
+echo "Output: $OUTPUT"
+
 uv run python main.py \
-    --input examples/documents.jsonl \
-    --output results/annotations.jsonl \
+    --input "$INPUT" \
+    --output "$OUTPUT" \
     --parallel "$PARALLEL" \
     --port "$PORT"
 

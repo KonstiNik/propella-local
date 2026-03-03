@@ -4,8 +4,10 @@ import json
 import os
 import sys
 
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+
 # propella.py reads property_descriptions.md from cwd at import time
-os.chdir(os.path.join(os.path.dirname(__file__), "propella-1-4b"))
+os.chdir(os.path.join(SCRIPT_DIR, "propella-1-4b"))
 sys.path.insert(0, ".")
 
 from openai import AsyncOpenAI
@@ -47,10 +49,8 @@ async def main():
     client = AsyncOpenAI(base_url=f"http://localhost:{args.port}/v1", api_key="EMPTY")
     semaphore = asyncio.Semaphore(args.parallel)
 
-    # Read input (resolve path before chdir changed cwd)
-    input_path = os.path.join(os.path.dirname(__file__) or ".", args.input)
-    if not os.path.isabs(args.input) and not os.path.exists(input_path):
-        input_path = args.input
+    # Resolve paths relative to the script directory (cwd was changed at import time)
+    input_path = args.input if os.path.isabs(args.input) else os.path.join(SCRIPT_DIR, args.input)
     with open(input_path) as f:
         docs = [json.loads(line) for line in f if line.strip()]
 
@@ -70,9 +70,7 @@ async def main():
     results = await asyncio.gather(*[annotate_and_track(doc) for doc in docs])
 
     # Write output
-    output_path = os.path.join(os.path.dirname(__file__) or ".", args.output)
-    if not os.path.isabs(args.output) and not os.path.exists(os.path.dirname(output_path)):
-        output_path = args.output
+    output_path = args.output if os.path.isabs(args.output) else os.path.join(SCRIPT_DIR, args.output)
     os.makedirs(os.path.dirname(output_path), exist_ok=True)
     with open(output_path, "w") as f:
         for result in results:

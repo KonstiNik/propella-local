@@ -55,29 +55,53 @@ cd propella-1-4b && uv run python inference_example.py
 ## Batch annotation
 
 ```bash
-# Run all example documents (starts server, annotates, stops server)
-./execute_examples.sh          # default 4 parallel requests
-./execute_examples.sh 2        # or specify parallelism
+# Run handcrafted examples (default)
+./execute_examples.sh
+
+# Custom input/output with parallelism
+./execute_examples.sh <input> <output> [parallel]
+./execute_examples.sh data/dolci/documents.jsonl results/dolci/annotations.jsonl 4
 ```
 
-- **Input:** `examples/documents.jsonl` — one JSON object per line with `id` and `text` fields
-- **Output:** `results/annotations.jsonl` — input fields + all 18 annotation fields per line
 - **Script:** `main.py` — async batch processing with configurable `--input`, `--output`, `--parallel`, `--port`
+- Starts the llama-server, annotates all documents, stops the server
 
 ## Inspecting results
 
 ```bash
-./inspect.sh
+./inspect.sh [annotations.jsonl] [expected.jsonl]
+./inspect.sh results/dolci/annotations.jsonl
 ```
 
 Opens an HTML table in the browser comparing model output against expected annotations:
 - Each cell shows the model value and the expected value (in grey) below it
 - Green background = match, red = mismatch
 - `one_sentence_description` is excluded (too subjective for exact match)
+- HTML file is written next to the input (e.g., `results/dolci/annotations.html`)
 
 **Expected annotations:** `examples/expected.jsonl` — same format as output, fill in fields you want to compare. Empty or id-only rows are ignored.
 
 **Generating expected annotations:** Use `examples/annotation_prompt.md` as a prompt in a separate Claude session. It contains the full annotation framework and points to the input documents and output path.
+
+## Dolci dataset
+
+Download samples from [allenai/Dolci-Instruct-SFT](https://huggingface.co/datasets/allenai/Dolci-Instruct-SFT) (2.15M instruction-following conversations, 70 languages, 8 domains):
+
+```bash
+# Download 1 sample per domain (8 total)
+uv run python download_dolci.py
+
+# Different samples via seed, more per domain
+uv run python download_dolci.py --seed 42 --per-domain 3
+
+# Annotate
+./execute_examples.sh data/dolci/documents.jsonl results/dolci/annotations.jsonl
+
+# Inspect
+./inspect.sh results/dolci/annotations.jsonl data/dolci/expected.jsonl
+```
+
+Conversations are flattened to `User: ...\n\nAssistant: ...` format. Metadata fields (`dolci_id`, `source_dataset`, `domain`) are preserved as pass-through.
 
 ## Optional: Quantization
 

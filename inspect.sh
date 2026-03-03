@@ -18,7 +18,8 @@ except FileNotFoundError:
     pass
 
 has_expected = expected and any(len(row) > 1 for row in expected)
-annotation_cols = [c for c in df.columns if c not in ('id', 'text', 'one_sentence_description')]
+metadata_cols = {'id', 'text', 'one_sentence_description', 'dolci_id', 'source_dataset', 'domain', 'error'}
+annotation_cols = [c for c in df.columns if c not in metadata_cols]
 has_summary = 'one_sentence_description' in df.columns
 
 html = '<html><head><style>'
@@ -63,8 +64,12 @@ for _, row in df.iterrows():
 
 html += '</tbody></table></body></html>'
 
-with open('results/annotations.html', 'w') as f:
+import os
+out_html = os.path.splitext('$INPUT')[0] + '.html'
+os.makedirs(os.path.dirname(out_html) or '.', exist_ok=True)
+with open(out_html, 'w') as f:
     f.write(html)
+print(out_html)
 "
 
-open results/annotations.html
+open "${INPUT%.jsonl}.html"
