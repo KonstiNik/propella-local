@@ -52,6 +52,33 @@ cd propella-1-4b && uv run python inference_example.py
 | HF Transformers | No schema enforcement, ~3-8x slower than llama.cpp |
 | Ollama | No strict JSON schema enforcement |
 
+## Batch annotation
+
+```bash
+# Run all example documents (starts server, annotates, stops server)
+./execute_examples.sh          # default 4 parallel requests
+./execute_examples.sh 2        # or specify parallelism
+```
+
+- **Input:** `examples/documents.jsonl` — one JSON object per line with `id` and `text` fields
+- **Output:** `results/annotations.jsonl` — input fields + all 18 annotation fields per line
+- **Script:** `main.py` — async batch processing with configurable `--input`, `--output`, `--parallel`, `--port`
+
+## Inspecting results
+
+```bash
+./inspect.sh
+```
+
+Opens an HTML table in the browser comparing model output against expected annotations:
+- Each cell shows the model value and the expected value (in grey) below it
+- Green background = match, red = mismatch
+- `one_sentence_description` is excluded (too subjective for exact match)
+
+**Expected annotations:** `examples/expected.jsonl` — same format as output, fill in fields you want to compare. Empty or id-only rows are ignored.
+
+**Generating expected annotations:** Use `examples/annotation_prompt.md` as a prompt in a separate Claude session. It contains the full annotation framework and points to the input documents and output path.
+
 ## Optional: Quantization
 
 With 32GB you can run full BF16. If you want faster inference with minimal quality loss:
