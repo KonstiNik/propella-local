@@ -13,3 +13,4 @@ wheels/
 *.gguf
 *.safetensors
 *.bin
+propella-1-4b/
